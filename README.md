@@ -55,6 +55,7 @@ Option | Description
 Name | Name of the entry, and so of its device and sensors. Default is `Solar`.
 Update period in minutes | How often the sensor updates. Minimum is 0.5 (30 seconds). Default is 5.
 Weather data source | Optional entity that indicates current weather conditions or cloud coverage percentage.
+Weather adjustment | For weather entities, choose **Weather conditions and cloud coverage** (default) or **Weather conditions only**. This setting has no effect on dedicated cloud coverage sensors or when no source is selected.
 Illuminance divider when no weather data | Divisor to use when weather data is not available. Must be in the range of 1 (clear) through 10 (dark). Default is 10 if a weather data source is selected, or 1 if not.
 
 YAML configuration is not supported.
@@ -77,7 +78,7 @@ Below is an example of what the illuminance might look like over a three day per
 
 ## Supported weather sources
 Any weather entity that uses the [standard list of conditions](https://www.home-assistant.io/integrations/weather/#condition-mapping), or any sensor that provides a cloud coverage percentage, should work with this integration.
-If a weather entity also reports its cloud coverage, whichever of the two indicates it's darker is used: the cloud coverage is more precise, but the condition also reflects fog, rain and storms.
+A weather entity's cloud coverage can be used too: see [How the weather changes the value](#how-the-weather-changes-the-value).
 The following sources of weather data are known to be supported:
 
 Integration | Notes
@@ -105,13 +106,13 @@ Divisor | Conditions
 10 | lightning, lightning-rainy, pouring, snowy-heavy
 
 A cloud coverage percentage gives a divisor of 10<sup>coverage ÷ 100</sup>: 1 when it's clear, about 3.2 at 50%, and 10 when it's overcast.
-If a weather entity reports both, the larger divisor is used, so the value reflects whichever indicates it's darker.
+With **Weather conditions and cloud coverage**, the sensor uses the larger divisor when both are available. With **Weather conditions only**, it ignores the cloud coverage attribute.
 
-Without weather data, or with a condition the integration doesn't know and no cloud coverage, the illuminance divider option is used instead.
+If the selected adjustment has no usable weather data, the sensor uses the configured illuminance divider.
 
 ## How the value updates
 
-The sensor recalculates its value every update period (5 minutes by default), and straight away whenever its weather data source changes condition or cloud coverage.
+The sensor recalculates its value every update period (5 minutes by default), and straight away whenever the condition or cloud coverage it uses changes. With **Weather conditions only**, changes to the cloud coverage attribute do not trigger an update.
 It needs no internet connection of its own: the sun's position is calculated from Home Assistant's home location, and the weather comes from the weather data source, which updates as often as its own integration does.
 
 ## Examples
@@ -161,7 +162,7 @@ A clear day reaches about 150,000 lx, and the weather divides that, so pick leve
 ## Troubleshooting
 
 - **The value doesn't change with the weather.** Check the weather data source's state in **Tools** -> **States** (**Developer tools** before Home Assistant 2026.8). If it's unavailable, the sensor uses the illuminance divider instead. If it has had no weather data for an hour, or no longer exists, Home Assistant shows a repair in **Settings** -> **Repairs**.
-- **The log says "Unexpected current condition".** The weather data source reported a condition the integration doesn't know. The sensor uses the source's cloud coverage if it has one, or the illuminance divider if not. Please [open an issue](https://github.com/sibartlett/ha-solar-illuminance/issues) with the condition and the weather integration.
+- **The log says "Unexpected current condition".** The weather data source reported a condition the integration doesn't know. The sensor uses cloud coverage if enabled and available. Otherwise it uses the illuminance divider. Please [open an issue](https://github.com/sibartlett/ha-solar-illuminance/issues) with the condition and the weather integration.
 - **The value seems wrong.** Download the sensor's diagnostics from its entry's menu, in **Settings** -> **Devices & services** -> **Solar Illuminance**. They show the weather used and the divisor. To see each update in the log, enable debug logging from the menu at the top of that page. Include both when reporting a problem.
 
 ## Moving from Illuminance
@@ -169,6 +170,7 @@ A clear day reaches about 150,000 lx, and the weather divides that, so pick leve
 Solar Illuminance doesn't take over Illuminance's sensors. To move to it:
 
 1. Install Solar Illuminance, and add your sensors again with the same options. There are no modes: the value always follows the sun's elevation, as in Illuminance's normal mode. If you used simple mode, its values were different, so check the levels your automations use. If you used irradiance mode, enable the irradiance sensor.
+1. If you used a weather entity in normal mode, set **Weather adjustment** to **Weather conditions only** to keep the original weather calculation. The default also uses cloud coverage, which can lower readings by a varying amount and affect automation thresholds.
 1. Point your automations, scripts and dashboards at the new sensors' entity IDs.
 1. Remove Illuminance.
 
