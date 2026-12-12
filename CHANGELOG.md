@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 6.1.0 (2026-12-12)
 
 - **Migrating from the original [Illuminance](https://github.com/pnbruckner/ha-illuminance)
   integration can result in lower illuminance readings.** By default,
