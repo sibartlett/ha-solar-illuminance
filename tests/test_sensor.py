@@ -17,6 +17,7 @@ from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
+from custom_components.solar_illuminance.const import WeatherAdjustment
 from custom_components.solar_illuminance.coordinator import _illuminance
 
 from .conftest import (
@@ -390,3 +391,42 @@ async def test_update_entity(
     )
 
     assert _state(hass) > before
+
+
+async def test_conditions_only(
+    hass: HomeAssistant, setup_entry: SetupEntry, noon: FrozenDateTimeFactory
+) -> None:
+    """Ignore cloud coverage, even when the condition is unrecognized."""
+    hass.states.async_set(
+        WEATHER_ENTITY_ID, "cloudy", {ATTR_WEATHER_CLOUD_COVERAGE: 99.2}
+    )
+    await setup_entry(
+        entity_id=WEATHER_ENTITY_ID,
+        weather_adjustment=WeatherAdjustment.CONDITIONS_ONLY,
+        fallback=4,
+    )
+    assert _divisor(hass) == pytest.approx(5, rel=1e-4)
+    # Advance time so an unnecessary recalculation would change the reading.
+    previous = _state(hass)
+    noon.tick(timedelta(minutes=4))
+    hass.states.async_set(WEATHER_ENTITY_ID, "cloudy", {ATTR_WEATHER_CLOUD_COVERAGE: 0})
+    await hass.async_block_till_done()
+    assert _state(hass) == previous
+
+    hass.states.async_set(
+        WEATHER_ENTITY_ID, "bogus", {ATTR_WEATHER_CLOUD_COVERAGE: 100}
+    )
+    await hass.async_block_till_done()
+    assert _state(hass) == pytest.approx(NOON_LUX / 4, abs=20)
+
+
+@pytest.mark.usefixtures("noon")
+async def test_conditions_only_percentage_sensor(
+    hass: HomeAssistant, setup_entry: SetupEntry
+) -> None:
+    """A dedicated cloud coverage sensor always supplies its percentage."""
+    hass.states.async_set(CLOUD_ENTITY_ID, "50")
+    await setup_entry(
+        entity_id=CLOUD_ENTITY_ID, weather_adjustment=WeatherAdjustment.CONDITIONS_ONLY
+    )
+    assert _divisor(hass) == pytest.approx(10**0.5, rel=1e-4)

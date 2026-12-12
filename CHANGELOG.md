@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Choose **Weather conditions only** under **Weather adjustment** to ignore
+  a weather entity’s cloud coverage, as Illuminance did in normal mode.
+  Existing sensors keep their current behaviour by default ([#9](https://github.com/sibartlett/ha-solar-illuminance/issues/9)).
+
 - **In the default HACS repository.** Search for "Solar Illuminance" in
   HACS to install it, without adding a custom repository first.
 
